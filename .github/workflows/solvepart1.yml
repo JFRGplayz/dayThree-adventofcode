@@ -5,14 +5,13 @@ on:
   workflow_dispatch:
     inputs:
       forest:
-        description: "Paste the original forest map"
+        description: "Paste your original forest map"
         required: true
         type: string
 
 jobs:
   analyze:
     runs-on: ubuntu-latest
-
     steps:
       - name: Count squares
         env:
@@ -21,35 +20,36 @@ jobs:
           python3 - <<'PY'
           import os
 
-          raw = os.environ["FOREST"].strip()
+          raw = os.environ["FOREST"]
 
-          # Support both input formats
-          if ";" in raw:
-              rows = raw.split(";")
-          else:
-              rows = raw.splitlines()
+          # Remove whitespace, including flattened line breaks
+          compact = "".join(raw.split())
+
+          # Each row is exactly 141 characters
+          width = 141
+
+          if len(compact) % width != 0:
+              raise ValueError(
+                  f"Invalid map length: {len(compact)} "
+                  f"characters. Expected a multiple of {width}."
+              )
 
           forest = [
-              row.strip().replace(" ", "").replace("\t", "")
-              for row in rows
-              if row.strip()
+              compact[i:i + width]
+              for i in range(0, len(compact), width)
           ]
 
-          if not forest:
-              raise ValueError("Empty map")
-
-          width = len(forest[0])
           height = len(forest)
 
+          # Validate map
           for i, row in enumerate(forest):
               if len(row) != width:
-                  raise ValueError(
-                      f"Row {i + 1}: expected {width} "
-                      f"characters, got {len(row)}"
-                  )
+                  raise ValueError(f"Invalid row {i + 1}")
 
               if set(row) - {".", "#"}:
-                  raise ValueError(f"Invalid characters in row {i + 1}")
+                  raise ValueError(
+                      f"Invalid characters in row {i + 1}"
+                  )
 
           # Count squares
           squares = 0
@@ -81,8 +81,7 @@ jobs:
           print("     FOREST ANALYSIS")
           print("==============================")
           print(f"Dimensions: {width} x {height}")
-          print(f"Trees: {sum(r.count('#') for r in forest)}")
+          print(f"Trees: {sum(row.count('#') for row in forest)}")
           print(f"Squares: {squares}")
           print("==============================")
-
           PY
