@@ -19,6 +19,7 @@ jobs:
           FOREST: ${{ inputs.forest }}
         run: |
           python3 - <<'PY'
+          import os
           raw = os.environ["FOREST"]
 
           forest = [
