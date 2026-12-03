@@ -1,0 +1,79 @@
+name: Petrichor Forest Analyzer Part 2
+
+on:
+  workflow_dispatch:
+    inputs:
+      forest:
+        description: "Paste your original forest map"
+        required: true
+        type: string
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Count all squares
+        env:
+          FOREST: ${{ inputs.forest }}
+        run: |
+          python3 - <<'PY'
+          import os
+
+          raw = os.environ["FOREST"]
+          compact = "".join(raw.split())
+
+          width = 141
+
+          if len(compact) % width != 0:
+              raise ValueError(
+                  f"Invalid map length: {len(compact)}"
+              )
+
+          forest = [
+              compact[i:i + width]
+              for i in range(0, len(compact), width)
+          ]
+
+          height = len(forest)
+
+          for i, row in enumerate(forest):
+              if len(row) != width:
+                  raise ValueError(f"Invalid row {i + 1}")
+              if set(row) - {".", "#"}:
+                  raise ValueError(f"Invalid characters in row {i + 1}")
+
+          trees = {
+              (x, y)
+              for y, row in enumerate(forest)
+              for x, char in enumerate(row)
+              if char == "#"
+          }
+
+          squares = 0
+
+          for x, y in trees:
+              for ax, ay in trees:
+
+                  dx = ax - x
+                  dy = ay - y
+
+                  if dx == 0 and dy == 0:
+                      continue
+
+                  q = (x - dy, y + dx)
+
+                  opposite = (ax - dy, ay + dx)
+
+                  if q in trees and opposite in trees:
+                      squares += 1
+
+          squares //= 4
+
+          print("==============================")
+          print("   ROTATED FOREST ANALYSIS")
+          print("==============================")
+          print(f"Dimensions: {width} x {height}")
+          print(f"Trees: {len(trees)}")
+          print(f"Squares: {squares}")
+          print("==============================")
+          PY
