@@ -1,11 +1,11 @@
 
-name: Petrichor Forest Analyzer Part 1
+name: Petrichor Forest Analyzer
 
 on:
   workflow_dispatch:
     inputs:
       forest:
-        description: "Paste your forest map (only . and #)"
+        description: "Paste your forest map"
         required: true
         type: string
 
@@ -21,34 +21,33 @@ jobs:
           python3 - <<'PY'
           import os
 
-          # Read and clean input
+          # Read input and remove whitespace
           raw = os.environ["FOREST"]
 
           forest = [
-              line.strip()
+              line.replace(" ", "").replace("\t", "")
               for line in raw.splitlines()
               if line.strip()
           ]
 
-          # Validate input
           if not forest:
               raise ValueError("Empty forest map")
 
+          # Validate dimensions
           width = len(forest[0])
+          height = len(forest)
 
           if any(len(row) != width for row in forest):
               raise ValueError("Map rows have inconsistent widths")
 
+          # Validate characters
           for row in forest:
               invalid = set(row) - {".", "#"}
 
               if invalid:
-                  raise ValueError(
-                      f"Invalid characters found: {invalid}"
-                  )
+                  raise ValueError(f"Invalid characters: {invalid}")
 
           # Count squares
-          height = len(forest)
           squares = 0
 
           for row in range(height):
@@ -74,12 +73,13 @@ jobs:
                       ):
                           squares += 1
 
-          print("--------------------------------")
-          print("FOREST ANALYSIS COMPLETE")
-          print("--------------------------------")
-          print(f"Map dimensions: {width} x {height}")
-          print(f"Trees found: {sum(row.count('#') for row in forest)}")
-          print(f"Total squares: {squares}")
-          print("--------------------------------")
+          # Results
+          print("================================")
+          print("       FOREST ANALYSIS")
+          print("================================")
+          print(f"Dimensions: {width} x {height}")
+          print(f"Trees: {sum(row.count('#') for row in forest)}")
+          print(f"Squares: {squares}")
+          print("================================")
 
           PY
