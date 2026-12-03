@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       forest:
-        description: "Paste your forest map"
+        description: "Paste your forest map (only . and #)"
         required: true
         type: string
 
@@ -20,6 +20,8 @@ jobs:
         run: |
           python3 - <<'PY'
           import os
+
+          # Read and clean input
           raw = os.environ["FOREST"]
 
           forest = [
@@ -28,6 +30,7 @@ jobs:
               if line.strip()
           ]
 
+          # Validate input
           if not forest:
               raise ValueError("Empty forest map")
 
@@ -43,4 +46,40 @@ jobs:
                   raise ValueError(
                       f"Invalid characters found: {invalid}"
                   )
+
+          # Count squares
+          height = len(forest)
+          squares = 0
+
+          for row in range(height):
+              trees = [
+                  col for col in range(width)
+                  if forest[row][col] == "#"
+              ]
+
+              for i in range(len(trees)):
+                  for j in range(i + 1, len(trees)):
+                      left = trees[i]
+                      right = trees[j]
+
+                      size = right - left
+                      bottom = row + size
+
+                      if bottom >= height:
+                          continue
+
+                      if (
+                          forest[bottom][left] == "#"
+                          and forest[bottom][right] == "#"
+                      ):
+                          squares += 1
+
+          print("--------------------------------")
+          print("FOREST ANALYSIS COMPLETE")
+          print("--------------------------------")
+          print(f"Map dimensions: {width} x {height}")
+          print(f"Trees found: {sum(row.count('#') for row in forest)}")
+          print(f"Total squares: {squares}")
+          print("--------------------------------")
+
           PY
