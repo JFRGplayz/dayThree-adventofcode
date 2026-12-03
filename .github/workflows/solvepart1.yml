@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       forest:
-        description: "Paste forest map (use ; between rows)"
+        description: "Paste the original forest map"
         required: true
         type: string
 
@@ -14,7 +14,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Analyze forest
+      - name: Count squares
         env:
           FOREST: ${{ inputs.forest }}
         run: |
@@ -23,13 +23,11 @@ jobs:
 
           raw = os.environ["FOREST"].strip()
 
-          # Recover individual rows
-          if "\n" in raw:
-              rows = raw.splitlines()
-          elif ";" in raw:
+          # Support both input formats
+          if ";" in raw:
               rows = raw.split(";")
           else:
-              rows = raw.split()
+              rows = raw.splitlines()
 
           forest = [
               row.strip().replace(" ", "").replace("\t", "")
@@ -38,33 +36,34 @@ jobs:
           ]
 
           if not forest:
-              raise ValueError("Empty forest map")
+              raise ValueError("Empty map")
 
           width = len(forest[0])
           height = len(forest)
 
-          if any(len(row) != width for row in forest):
-              raise ValueError("Rows have inconsistent widths")
+          for i, row in enumerate(forest):
+              if len(row) != width:
+                  raise ValueError(
+                      f"Row {i + 1}: expected {width} "
+                      f"characters, got {len(row)}"
+                  )
 
-          if any(set(row) - {".", "#"} for row in forest):
-              raise ValueError("Invalid map characters")
-
-          # Count trees
-          tree_count = sum(row.count("#") for row in forest)
+              if set(row) - {".", "#"}:
+                  raise ValueError(f"Invalid characters in row {i + 1}")
 
           # Count squares
           squares = 0
 
           for y in range(height):
-              tree_columns = [
+              trees = [
                   x for x in range(width)
                   if forest[y][x] == "#"
               ]
 
-              for i in range(len(tree_columns)):
-                  for j in range(i + 1, len(tree_columns)):
-                      left = tree_columns[i]
-                      right = tree_columns[j]
+              for i in range(len(trees)):
+                  for j in range(i + 1, len(trees)):
+                      left = trees[i]
+                      right = trees[j]
 
                       side = right - left
                       bottom = y + side
@@ -78,12 +77,12 @@ jobs:
                       ):
                           squares += 1
 
-          print("================================")
-          print("       FOREST ANALYSIS")
-          print("================================")
+          print("==============================")
+          print("     FOREST ANALYSIS")
+          print("==============================")
           print(f"Dimensions: {width} x {height}")
-          print(f"Trees: {tree_count}")
+          print(f"Trees: {sum(r.count('#') for r in forest)}")
           print(f"Squares: {squares}")
-          print("================================")
+          print("==============================")
 
           PY
